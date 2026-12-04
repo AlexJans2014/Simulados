@@ -41,6 +41,7 @@ textarea{min-height:300px;font:400 17px/1.7 Literata,Georgia,serif}
 .chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px}.chk input{width:auto;margin:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+summary{cursor:pointer;font-weight:600}.sub{padding:10px 0;border-top:1px solid var(--line)}
 @media print{header,.row,.bar button{display:none}body{background:#fff}.card{break-inside:avoid}}
 </style>
 </head>
@@ -91,7 +92,20 @@ const KEY='simulados.v1';
 let S={custom:[],hist:[],red:[],draft:{}};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const provas=()=>[...BASE,...(window.EXTRA||[]),...S.custom];
+const GRUPOS=[
+ {id:'AL',nome:'Cebraspe – Analista Legislativo',ids:['al','al2','adm','pt','cf5']},
+ {id:'TJ',nome:'Tribunal de Justiça',ids:['tj','tj2','tjc','tjp','tjpe']}];
+const raw=()=>[...BASE,...(window.EXTRA||[]),...S.custom];
+const completa=g=>({id:'full'+g.id,nome:'Prova completa – '+g.nome,tipo:'todas as matérias',
+  q:g.ids.flatMap(i=>(raw().find(p=>p.id==i)||{q:[]}).q)});
+const provas=()=>[...raw(),...GRUPOS.map(completa)];
+const blocoBtns=(p,t)=>`<div class=sub><b>${esc(p.nome)}</b> <span class=mut>${p.q.length} itens</span><div class=row>${t?`<button onclick="start('${p.id}')">Começar</button>`:''}<button onclick="go('gab','${p.id}')">Gabarito</button></div></div>`;
+const secao=(g,t)=>{const f=completa(g),bl=g.ids.map(i=>raw().find(p=>p.id==i)).filter(Boolean);
+ return `<h2>${esc(g.nome)}</h2><section class=card><b>${esc(f.nome)}</b><p class=mut>${f.q.length} questões</p>
+ <div class=row>${t?`<button class=pri onclick="start('${f.id}')">Começar prova completa</button>`:''}<button onclick="go('gab','${f.id}')">Gabarito completo</button></div>
+ <details style="margin-top:12px"><summary>${t?'Treinar por matéria':'Gabarito por matéria'}</summary>${bl.map(p=>blocoBtns(p,t)).join('')}</details></section>`};
+const importadas=t=>S.custom.length?`<h2>Provas importadas</h2><section class=card>${S.custom.map(p=>blocoBtns(p,t)).join('')}</section>`:'';
+const opts=(d,a,b)=>TEMAS.map((t,i)=>i>=a&&i<b?`<option value=${i} ${d.t==i?'selected':''}>${esc(t)}</option>`:'').join('');
 const fmt=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 const lab=v=>v=='C'?'Certo':'Errado';
 const dt=t=>new Date(t).toLocaleString('pt-BR');
@@ -109,8 +123,7 @@ function home(){
   app.innerHTML=`<h1>Simulados</h1>
   <p class=mut>Itens Certo/Errado no estilo Cebraspe: cada item errado anula um certo; em branco vale zero.</p>
   <label class=chk><input type=checkbox id=imm> Correção rápida: mostra o gabarito assim que você responde</label>
-  ${provas().map(p=>`<section class=card><h2>${esc(p.nome)}</h2><p class=mut>${p.q.length} itens · ${esc(p.tipo||'')}</p>
-  <div class=row><button class=pri onclick="start('${p.id}')">Começar</button><button onclick="go('gab','${p.id}')">Ver gabarito</button></div></section>`).join('')}`;
+  ${GRUPOS.map(g=>secao(g,1)).join('')}${importadas(1)}`;
 }
 function start(id){
   const p=provas().find(x=>x.id==id);
@@ -147,9 +160,7 @@ function finish(){
 
 /* ---------- Gabaritos ---------- */
 function gabs(){
-  app.innerHTML=`<h1>Gabaritos</h1><p class=mut>Ficam salvos aqui, com comentário, para consulta e impressão.</p>`+
-  provas().map(p=>`<section class=card><h2>${esc(p.nome)}</h2><p class=mut>${p.q.length} itens</p>
-  <div class=row><button onclick="go('gab','${p.id}')">Abrir gabarito</button></div></section>`).join('');
+  app.innerHTML=`<h1>Gabaritos</h1><p class=mut>Ficam salvos aqui, com comentário, para consulta e impressão.</p>${GRUPOS.map(g=>secao(g,0)).join('')}${importadas(0)}`;
 }
 function gab(id){
   const p=provas().find(x=>x.id==id);
@@ -180,7 +191,7 @@ function delR(i){if(confirm('Excluir esta redação?')){S.red.splice(i,1);save()
 function red(){
   const d=S.draft;
   app.innerHTML=`<h1>Redação</h1>
-  <label>Tema<select id=tm>${TEMAS.map((t,i)=>`<option value=${i} ${d.t==i?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
+  <label>Tema<select id=tm><optgroup label="Cebraspe – Analista Legislativo">${opts(d,0,3)}</optgroup><optgroup label="Tribunal de Justiça">${opts(d,3,5)}</optgroup></select></label>
   <div class=bar><span id=cnt class=mut></span><span id=rc class=clock>00:00</span><button onclick="rstart()">Iniciar cronômetro</button></div>
   <textarea id=tx placeholder="Escreva aqui o texto dissertativo-argumentativo…">${esc(d.x||'')}</textarea>
   <section class=card><h2>Correção rápida</h2>
