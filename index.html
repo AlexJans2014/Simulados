@@ -59,6 +59,7 @@ summary{cursor:pointer;font-weight:600}.sub{padding:10px 0;border-top:1px solid 
 <main id="app"></main>
 
 <script src="provas-extra.js"></script>
+<script src="provas-novas.js"></script>
 <script>
 const BASE=[
 {id:'al',nome:'Analista Legislativo – Câmara dos Deputados',tipo:'Direito Constitucional e Processo Legislativo',q:[
@@ -93,17 +94,17 @@ let S={custom:[],hist:[],red:[],draft:{}};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const GRUPOS=[
- {id:'AL',nome:'Cebraspe – Analista Legislativo',ids:['al','al2','adm','pt','cf5']},
- {id:'TJ',nome:'Tribunal de Justiça',ids:['tj','tj2','tjc','tjp','tjpe']}];
+ {id:'AL',nome:'Cebraspe – Analista Legislativo',ids:['al','al2','adm','pt','cf5'],mais:['al3','al4','al5','al6','al7']},
+ {id:'TJ',nome:'Tribunal de Justiça',ids:['tj','tj2','tjc','tjp','tjpe'],mais:['tj3','tj4','tj5','tj6','tj7']}];
 const raw=()=>[...BASE,...(window.EXTRA||[]),...S.custom];
 const completa=g=>({id:'full'+g.id,nome:'Prova completa – '+g.nome,tipo:'todas as matérias',
   q:g.ids.flatMap(i=>(raw().find(p=>p.id==i)||{q:[]}).q)});
 const provas=()=>[...raw(),...GRUPOS.map(completa)];
 const blocoBtns=(p,t)=>`<div class=sub><b>${esc(p.nome)}</b> <span class=mut>${p.q.length} itens</span><div class=row>${t?`<button onclick="start('${p.id}')">Começar</button>`:''}<button onclick="go('gab','${p.id}')">Gabarito</button></div></div>`;
-const secao=(g,t)=>{const f=completa(g),bl=g.ids.map(i=>raw().find(p=>p.id==i)).filter(Boolean);
+const secao=(g,t)=>{const ms=(g.mais||[]).map(i=>raw().find(p=>p.id==i)).filter(Boolean),f=completa(g),bl=g.ids.map(i=>raw().find(p=>p.id==i)).filter(Boolean);
  return `<h2>${esc(g.nome)}</h2><section class=card><b>${esc(f.nome)}</b><p class=mut>${f.q.length} questões</p>
  <div class=row>${t?`<button class=pri onclick="start('${f.id}')">Começar prova completa</button>`:''}<button onclick="go('gab','${f.id}')">Gabarito completo</button></div>
- <details style="margin-top:12px"><summary>${t?'Treinar por matéria':'Gabarito por matéria'}</summary>${bl.map(p=>blocoBtns(p,t)).join('')}</details></section>`};
+ <details style="margin-top:12px"><summary>${t?'Treinar por matéria':'Gabarito por matéria'}</summary>${bl.map(p=>blocoBtns(p,t)).join('')}</details>${ms.length?`<details style="margin-top:8px"><summary>Mais simulados (${ms.length})</summary>${ms.map(p=>blocoBtns(p,t)).join('')}</details>`:''}</section>`};
 const importadas=t=>S.custom.length?`<h2>Provas importadas</h2><section class=card>${S.custom.map(p=>blocoBtns(p,t)).join('')}</section>`:'';
 const opts=(d,a,b)=>TEMAS.map((t,i)=>i>=a&&i<b?`<option value=${i} ${d.t==i?'selected':''}>${esc(t)}</option>`:'').join('');
 const fmt=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
